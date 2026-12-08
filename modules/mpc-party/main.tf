@@ -1068,7 +1068,7 @@ module "rds_instance" {
   count = var.enable_rds ? 1 : 0
 
   source  = "terraform-aws-modules/rds/aws"
-  version = "~> 6.10"
+  version = "6.13.1"
 
   identifier = local.db_identifier
 
@@ -1113,7 +1113,7 @@ module "rds_security_group" {
   count = var.enable_rds ? 1 : 0
 
   source  = "terraform-aws-modules/security-group/aws"
-  version = "~> 5.3.0"
+  version = "5.3.1"
 
   name        = var.rds_db_name != null ? var.rds_db_name : "rds-sg"
   description = "Security group for ${var.rds_db_name != null ? var.rds_db_name : "RDS"} RDS Postgres opened port within VPC"
