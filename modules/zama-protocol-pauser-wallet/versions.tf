@@ -1,14 +1,14 @@
 terraform {
-  required_version = ">= 1.0"
+  required_version = "~> 1.17"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 6.0"
+      version = "~> 6.75"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = ">= 2.23"
+      version = "~> 3.6"
     }
   }
 }
