@@ -32,11 +32,18 @@ locals {
     "${pair[0]}:${pair[1]}" => { cidr = pair[0], port = pair[1] }
   }
 
-  # WAF requires bucket names starting with aws-waf-logs-.
-  log_buckets = merge(
+  waf_metrics_enabled = var.enable_waf_metrics || var.enable_alarms
+
+  # WAF requires the aws-waf-logs- prefix for both destinations.
+  log_buckets = var.log_destination == "s3" ? merge(
     var.enable_access_logs ? { alb = "${var.name}-alb-logs-${local.account_id}" } : {},
     var.enable_waf_logs ? { waf = "aws-waf-logs-${var.name}-${local.account_id}" } : {},
-  )
+  ) : {}
+  log_groups = var.log_destination == "cloudwatch" ? merge(
+    var.enable_access_logs ? { alb = "/aws/vendedlogs/elasticloadbalancing/${var.name}/access" } : {},
+    var.enable_waf_logs ? { waf = "aws-waf-logs-${var.name}" } : {},
+  ) : {}
+  alb_cloudwatch_logs = contains(keys(local.log_groups), "alb")
 }
 
 # **************************************************************
@@ -124,7 +131,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "logs" {
 }
 
 data "aws_iam_policy_document" "alb_logs" {
-  count = var.enable_access_logs ? 1 : 0
+  count = contains(keys(local.log_buckets), "alb") ? 1 : 0
 
   statement {
     sid       = "AllowAlbAccessLogDelivery"
@@ -145,7 +152,7 @@ data "aws_iam_policy_document" "alb_logs" {
 }
 
 data "aws_iam_policy_document" "waf_logs" {
-  count = var.enable_waf_logs ? 1 : 0
+  count = contains(keys(local.log_buckets), "waf") ? 1 : 0
 
   statement {
     sid       = "AWSLogDeliveryWrite"
@@ -260,7 +267,7 @@ resource "aws_lb" "this" {
   xff_header_processing_mode = "append"
 
   dynamic "access_logs" {
-    for_each = var.enable_access_logs ? [1] : []
+    for_each = contains(keys(local.log_buckets), "alb") ? [1] : []
 
     content {
       bucket  = aws_s3_bucket.logs["alb"].id
@@ -271,6 +278,44 @@ resource "aws_lb" "this" {
   tags = var.tags
 
   depends_on = [aws_s3_bucket_policy.logs]
+}
+
+# ALB access logs to CloudWatch use a vended log delivery, not the S3 access_logs block.
+resource "aws_cloudwatch_log_group" "logs" {
+  for_each = local.log_groups
+
+  name              = each.value
+  retention_in_days = var.log_retention_days
+  tags              = var.tags
+}
+
+resource "aws_cloudwatch_log_delivery_source" "alb" {
+  count = local.alb_cloudwatch_logs ? 1 : 0
+
+  name         = "${var.name}-alb-access"
+  log_type     = "ALB_ACCESS_LOGS"
+  resource_arn = aws_lb.this.arn
+  tags         = var.tags
+}
+
+resource "aws_cloudwatch_log_delivery_destination" "alb" {
+  count = local.alb_cloudwatch_logs ? 1 : 0
+
+  name          = "${var.name}-alb-access"
+  output_format = "json"
+  tags          = var.tags
+
+  delivery_destination_configuration {
+    destination_resource_arn = aws_cloudwatch_log_group.logs["alb"].arn
+  }
+}
+
+resource "aws_cloudwatch_log_delivery" "alb" {
+  count = local.alb_cloudwatch_logs ? 1 : 0
+
+  delivery_source_name     = aws_cloudwatch_log_delivery_source.alb[0].name
+  delivery_destination_arn = aws_cloudwatch_log_delivery_destination.alb[0].arn
+  tags                     = var.tags
 }
 
 resource "aws_lb_target_group" "this" {
@@ -344,6 +389,18 @@ resource "aws_wafv2_web_acl" "this" {
     allow {}
   }
 
+  # Protect FhevmSig in both sampled requests and delivered logs.
+  data_protection_config {
+    data_protection {
+      action = "SUBSTITUTION"
+
+      field {
+        field_type = "SINGLE_HEADER"
+        field_keys = ["authorization"]
+      }
+    }
+  }
+
   # Same shape as the proxy's own refusals.
   custom_response_body {
     key          = "rate_limited"
@@ -371,7 +428,7 @@ resource "aws_wafv2_web_acl" "this" {
     }
 
     visibility_config {
-      cloudwatch_metrics_enabled = true
+      cloudwatch_metrics_enabled = local.waf_metrics_enabled
       metric_name                = "${var.name}-ip-reputation-list"
       sampled_requests_enabled   = true
     }
@@ -466,7 +523,7 @@ resource "aws_wafv2_web_acl" "this" {
     }
 
     visibility_config {
-      cloudwatch_metrics_enabled = true
+      cloudwatch_metrics_enabled = local.waf_metrics_enabled
       metric_name                = "${var.name}-block-unexpected-routes"
       sampled_requests_enabled   = true
     }
@@ -508,7 +565,7 @@ resource "aws_wafv2_web_acl" "this" {
     }
 
     visibility_config {
-      cloudwatch_metrics_enabled = true
+      cloudwatch_metrics_enabled = local.waf_metrics_enabled
       metric_name                = "${var.name}-rate-limit-per-ip"
       sampled_requests_enabled   = true
     }
@@ -539,14 +596,14 @@ resource "aws_wafv2_web_acl" "this" {
     }
 
     visibility_config {
-      cloudwatch_metrics_enabled = true
+      cloudwatch_metrics_enabled = local.waf_metrics_enabled
       metric_name                = "${var.name}-common-rule-set"
       sampled_requests_enabled   = true
     }
   }
 
   visibility_config {
-    cloudwatch_metrics_enabled = true
+    cloudwatch_metrics_enabled = local.waf_metrics_enabled
     metric_name                = var.name
     sampled_requests_enabled   = true
   }
@@ -562,15 +619,10 @@ resource "aws_wafv2_web_acl_association" "this" {
 resource "aws_wafv2_web_acl_logging_configuration" "this" {
   count = var.enable_waf_logs ? 1 : 0
 
-  resource_arn            = aws_wafv2_web_acl.this.arn
-  log_destination_configs = [aws_s3_bucket.logs["waf"].arn]
-
-  # Carries the relayer's FhevmSig signature.
-  redacted_fields {
-    single_header {
-      name = "authorization"
-    }
-  }
+  resource_arn = aws_wafv2_web_acl.this.arn
+  log_destination_configs = [
+    var.log_destination == "cloudwatch" ? aws_cloudwatch_log_group.logs["waf"].arn : aws_s3_bucket.logs["waf"].arn
+  ]
 
   depends_on = [aws_s3_bucket_policy.logs]
 }

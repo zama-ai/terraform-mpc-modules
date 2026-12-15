@@ -93,20 +93,37 @@ variable "rate_limit_action" {
   }
 }
 
+variable "enable_waf_metrics" {
+  description = "Publish CloudWatch metrics for the web ACL and its rules. Alarms also enable these metrics. ALB metrics are automatic."
+  type        = bool
+  default     = false
+}
+
 variable "enable_access_logs" {
-  description = "Write ALB access logs to an S3 bucket created by the module."
+  description = "Send ALB access logs to log_destination."
   type        = bool
   default     = false
 }
 
 variable "enable_waf_logs" {
-  description = "Write WAF logs to an S3 bucket created by the module. The Authorization header is redacted."
+  description = "Send WAF request logs to log_destination with the Authorization header redacted."
   type        = bool
   default     = false
 }
 
+variable "log_destination" {
+  description = "Destination for enabled logs: s3 (separate buckets) or cloudwatch (separate log groups, recommended for Grafana)."
+  type        = string
+  default     = "s3"
+
+  validation {
+    condition     = contains(["s3", "cloudwatch"], var.log_destination)
+    error_message = "log_destination must be either 's3' or 'cloudwatch'."
+  }
+}
+
 variable "log_retention_days" {
-  description = "Days after which log objects expire in the log buckets."
+  description = "Retention in days for S3 objects or CloudWatch log events. For CloudWatch, use a supported retention period such as 14, 30 or 90."
   type        = number
   default     = 90
 

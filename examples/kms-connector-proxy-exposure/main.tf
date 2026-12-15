@@ -15,8 +15,11 @@ module "kms_connector_proxy_exposure" {
   proxy_rate_limit_per_second = var.proxy_rate_limit_per_second
   rate_limit_action           = var.rate_limit_action
 
+  enable_waf_metrics = var.enable_waf_metrics
   enable_access_logs = var.enable_access_logs
   enable_waf_logs    = var.enable_waf_logs
+  log_destination    = var.log_destination
+  log_retention_days = var.log_retention_days
 
   tags = var.common_tags
 }

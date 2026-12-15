@@ -2,12 +2,20 @@
 
 Exposes the kms-connector proxy of an MPC party to relayers through an internet-facing AWS ALB protected by AWS WAF.
 
-The module creates the ACM certificate, the Route 53 records, the ALB with its HTTPS listener and target group, the web ACL, optional log buckets and alarms, and the `TargetGroupBinding` that lets the AWS Load Balancer Controller register the proxy pods. The proxy keeps its own TLS: the ALB re-encrypts to the pods on port 8443 and health checks `/healthz` on port 9100.
+The module creates the ACM certificate, the Route 53 records, the ALB with its HTTPS listener and target group, the web ACL, optional logging and alarms, and the `TargetGroupBinding` that lets the AWS Load Balancer Controller register the proxy pods. The proxy keeps its own TLS: the ALB re-encrypts to the pods on port 8443 and health checks `/healthz` on port 9100.
 
 Requirements on the cluster:
 
 - AWS Load Balancer Controller v2 with the `TargetGroupBinding` CRD.
 - The kms-connector chart deployed with `kmsConnectorProxy.enabled: true` and TLS enabled.
+
+## Monitoring
+
+The ALB publishes CloudWatch metrics automatically. WAF metrics and both log streams are opt-in. Enabling alarms also enables WAF metrics.
+
+For Grafana, the [partner example](../../examples/kms-connector-proxy-exposure/terraform.tfvars.example) enables `enable_waf_metrics`, `enable_access_logs` and `enable_waf_logs` with `log_destination = "cloudwatch"` and `log_retention_days = 14`. Use `cloudwatch_log_group_names` to find the two groups for Logs Insights. WAF masks the `Authorization` header in logs and sampled requests.
+
+CloudWatch delivery requires permissions to manage log groups, log deliveries and log resource policies, including `elasticloadbalancing:AllowVendedLogDeliveryForResource` for ALB access logs. To use S3 instead, keep `log_destination = "s3"` (the default). Each enabled stream gets its own bucket.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -35,6 +43,10 @@ No modules.
 | ---- | ---- |
 | [aws_acm_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate) | resource |
 | [aws_acm_certificate_validation.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate_validation) | resource |
+| [aws_cloudwatch_log_delivery.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_delivery) | resource |
+| [aws_cloudwatch_log_delivery_destination.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_delivery_destination) | resource |
+| [aws_cloudwatch_log_delivery_source.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_delivery_source) | resource |
+| [aws_cloudwatch_log_group.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_group) | resource |
 | [aws_cloudwatch_metric_alarm.alb_5xx](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
 | [aws_cloudwatch_metric_alarm.no_healthy_target](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
 | [aws_cloudwatch_metric_alarm.waf_blocked_requests](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
@@ -70,11 +82,13 @@ No modules.
 | <a name="input_alarm_actions"></a> [alarm\_actions](#input\_alarm\_actions) | ARNs notified when an alarm fires or recovers (e.g. SNS topics). Empty means the alarms only change state. | `list(string)` | `[]` | no |
 | <a name="input_alb_5xx_alarm_threshold"></a> [alb\_5xx\_alarm\_threshold](#input\_alb\_5xx\_alarm\_threshold) | 5xx answers (from the ALB and from the proxy) over 5 minutes above which the alarm fires. | `number` | `10` | no |
 | <a name="input_domain_name"></a> [domain\_name](#input\_domain\_name) | Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. It must sit in the Route 53 zone given by route53\_zone\_id. | `string` | n/a | yes |
-| <a name="input_enable_access_logs"></a> [enable\_access\_logs](#input\_enable\_access\_logs) | Write ALB access logs to an S3 bucket created by the module. | `bool` | `false` | no |
+| <a name="input_enable_access_logs"></a> [enable\_access\_logs](#input\_enable\_access\_logs) | Send ALB access logs to log\_destination. | `bool` | `false` | no |
 | <a name="input_enable_alarms"></a> [enable\_alarms](#input\_enable\_alarms) | Create CloudWatch alarms on WAF blocked requests, ALB 5xx answers and the healthy target count. | `bool` | `false` | no |
-| <a name="input_enable_waf_logs"></a> [enable\_waf\_logs](#input\_enable\_waf\_logs) | Write WAF logs to an S3 bucket created by the module. The Authorization header is redacted. | `bool` | `false` | no |
+| <a name="input_enable_waf_logs"></a> [enable\_waf\_logs](#input\_enable\_waf\_logs) | Send WAF request logs to log\_destination with the Authorization header redacted. | `bool` | `false` | no |
+| <a name="input_enable_waf_metrics"></a> [enable\_waf\_metrics](#input\_enable\_waf\_metrics) | Publish CloudWatch metrics for the web ACL and its rules. Alarms also enable these metrics. ALB metrics are automatic. | `bool` | `false` | no |
 | <a name="input_force_destroy_log_buckets"></a> [force\_destroy\_log\_buckets](#input\_force\_destroy\_log\_buckets) | Let terraform destroy delete the log buckets even when they still hold logs. | `bool` | `false` | no |
-| <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Days after which log objects expire in the log buckets. | `number` | `90` | no |
+| <a name="input_log_destination"></a> [log\_destination](#input\_log\_destination) | Destination for enabled logs: s3 (separate buckets) or cloudwatch (separate log groups, recommended for Grafana). | `string` | `"s3"` | no |
+| <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Retention in days for S3 objects or CloudWatch log events. For CloudWatch, use a supported retention period such as 14, 30 or 90. | `number` | `90` | no |
 | <a name="input_manage_namespace_readiness_gate_label"></a> [manage\_namespace\_readiness\_gate\_label](#input\_manage\_namespace\_readiness\_gate\_label) | Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it. | `bool` | `true` | no |
 | <a name="input_name"></a> [name](#input\_name) | Name of the ALB, target group, web ACL, security group and TargetGroupBinding. Also used in the log bucket names, so it must be unique in the AWS account. | `string` | n/a | yes |
 | <a name="input_namespace"></a> [namespace](#input\_namespace) | Kubernetes namespace of the kms-connector proxy Service. | `string` | n/a | yes |
@@ -96,6 +110,7 @@ No modules.
 | <a name="output_alb_arn"></a> [alb\_arn](#output\_alb\_arn) | ARN of the ALB. |
 | <a name="output_alb_dns_name"></a> [alb\_dns\_name](#output\_alb\_dns\_name) | AWS-generated DNS name of the ALB. |
 | <a name="output_certificate_arn"></a> [certificate\_arn](#output\_certificate\_arn) | ARN of the ACM certificate served by the HTTPS listener. |
+| <a name="output_cloudwatch_log_group_names"></a> [cloudwatch\_log\_group\_names](#output\_cloudwatch\_log\_group\_names) | CloudWatch log group names for Logs Insights, keyed by alb and waf. Empty when no logs go to CloudWatch. |
 | <a name="output_fqdn"></a> [fqdn](#output\_fqdn) | Public DNS name of the proxy. Relayers use https://<fqdn> as the kms-connector endpoint URL. |
 | <a name="output_log_bucket_names"></a> [log\_bucket\_names](#output\_log\_bucket\_names) | Names of the log buckets created by the module, keyed by alb and waf. |
 | <a name="output_security_group_id"></a> [security\_group\_id](#output\_security\_group\_id) | ID of the ALB security group. The TargetGroupBinding opens the proxy pods to it. |

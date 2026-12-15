@@ -84,16 +84,34 @@ variable "rate_limit_action" {
   default     = "count"
 }
 
-variable "enable_access_logs" {
-  description = "Write ALB access logs to S3"
+variable "enable_waf_metrics" {
+  description = "Publish web ACL and rule metrics to CloudWatch"
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "enable_access_logs" {
+  description = "Enable ALB access logs"
+  type        = bool
+  default     = false
 }
 
 variable "enable_waf_logs" {
-  description = "Write WAF logs to S3"
+  description = "Enable WAF request logs"
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "log_destination" {
+  description = "Destination for enabled logs: s3 or cloudwatch"
+  type        = string
+  default     = "s3"
+}
+
+variable "log_retention_days" {
+  description = "Number of days to retain logs"
+  type        = number
+  default     = 90
 }
 
 # Tagging

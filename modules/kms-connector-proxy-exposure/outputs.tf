@@ -42,3 +42,8 @@ output "log_bucket_names" {
   description = "Names of the log buckets created by the module, keyed by alb and waf."
   value       = { for key, bucket in aws_s3_bucket.logs : key => bucket.id }
 }
+
+output "cloudwatch_log_group_names" {
+  description = "CloudWatch log group names for Logs Insights, keyed by alb and waf. Empty when no logs go to CloudWatch."
+  value       = { for key, group in aws_cloudwatch_log_group.logs : key => group.name }
+}

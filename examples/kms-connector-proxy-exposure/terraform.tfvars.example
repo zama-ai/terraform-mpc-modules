@@ -26,8 +26,13 @@ service_name = "kms-connector-proxy"
 proxy_rate_limit_per_second = 100
 rate_limit_action           = "count"
 
+# Recommended for Grafana: CloudWatch metrics and 14 days of request logs.
+# Both logs are optional. Set log_destination to "s3" for bucket delivery instead.
+enable_waf_metrics = true
 enable_access_logs = true
 enable_waf_logs    = true
+log_destination    = "cloudwatch"
+log_retention_days = 14
 
 # Tagging
 common_tags = {
