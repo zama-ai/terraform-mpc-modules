@@ -33,6 +33,19 @@ variable "subnet_ids" {
   }
 }
 
+variable "allowed_ipv4_addresses" {
+  description = "Optional set of source IPv4 addresses allowed to reach the ALB on TCP 443. Omit for public HTTPS access."
+  type        = set(string)
+  default     = null
+
+  validation {
+    condition = var.allowed_ipv4_addresses == null ? true : length(var.allowed_ipv4_addresses) > 0 && alltrue([
+      for ip in var.allowed_ipv4_addresses : can(cidrnetmask("${ip}/32")) && try(cidrhost("${ip}/32", 0) == ip, false)
+    ])
+    error_message = "Provide at least one IPv4 address without a CIDR prefix, or omit allowed_ipv4_addresses for public HTTPS access."
+  }
+}
+
 variable "namespace" {
   description = "Kubernetes namespace of the kms-connector proxy Service."
   type        = string

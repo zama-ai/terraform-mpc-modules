@@ -19,6 +19,9 @@ subnet_ids = [
   "subnet-0123456789abcdef2",
 ]
 
+# Optional: restrict HTTPS to known NAT egress IPs. Omit for public access.
+# allowed_ipv4_addresses = ["192.0.2.10", "192.0.2.11"]
+
 namespace    = "kms"
 service_name = "kms-connector-proxy"
 

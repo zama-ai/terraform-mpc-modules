@@ -227,12 +227,12 @@ resource "aws_security_group" "alb" {
   tags        = merge(var.tags, { Name = "${var.name}-alb" })
 }
 
-# Relayer addresses are not known in advance, so HTTPS is open to the internet.
-# The web ACL is the filter.
 resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  for_each = var.allowed_ipv4_addresses == null ? toset(["0.0.0.0/0"]) : toset([for ip in var.allowed_ipv4_addresses : "${ip}/32"])
+
   security_group_id = aws_security_group.alb.id
   description       = "HTTPS from relayers"
-  cidr_ipv4         = "0.0.0.0/0"
+  cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443

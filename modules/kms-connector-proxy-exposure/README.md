@@ -9,6 +9,12 @@ Requirements on the cluster:
 - AWS Load Balancer Controller v2 with the `TargetGroupBinding` CRD.
 - The kms-connector chart deployed with `kmsConnectorProxy.enabled: true` and TLS enabled.
 
+## Restricting HTTPS access
+
+Omit `allowed_ipv4_addresses` for public HTTPS access (the production default). To restrict access to known NAT egress IPs, set `allowed_ipv4_addresses = ["192.0.2.10", "192.0.2.11"]`. The ALB security group then allows TCP 443 only from those individual addresses. An empty set is invalid.
+
+The restriction applies to every client sharing those egress IPs, not just relayers. WAF and proxy authentication still apply.
+
 ## Monitoring
 
 The ALB publishes CloudWatch metrics automatically. WAF metrics and both log streams are opt-in. Enabling alarms also enables WAF metrics.
@@ -81,6 +87,7 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_alarm_actions"></a> [alarm\_actions](#input\_alarm\_actions) | ARNs notified when an alarm fires or recovers (e.g. SNS topics). Empty means the alarms only change state. | `list(string)` | `[]` | no |
 | <a name="input_alb_5xx_alarm_threshold"></a> [alb\_5xx\_alarm\_threshold](#input\_alb\_5xx\_alarm\_threshold) | 5xx answers (from the ALB and from the proxy) over 5 minutes above which the alarm fires. | `number` | `10` | no |
+| <a name="input_allowed_ipv4_addresses"></a> [allowed\_ipv4\_addresses](#input\_allowed\_ipv4\_addresses) | Optional set of source IPv4 addresses allowed to reach the ALB on TCP 443. Omit for public HTTPS access. | `set(string)` | `null` | no |
 | <a name="input_domain_name"></a> [domain\_name](#input\_domain\_name) | Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. It must sit in the Route 53 zone given by route53\_zone\_id. | `string` | n/a | yes |
 | <a name="input_enable_access_logs"></a> [enable\_access\_logs](#input\_enable\_access\_logs) | Send ALB access logs to log\_destination. | `bool` | `false` | no |
 | <a name="input_enable_alarms"></a> [enable\_alarms](#input\_enable\_alarms) | Create CloudWatch alarms on WAF blocked requests, ALB 5xx answers and the healthy target count. | `bool` | `false` | no |

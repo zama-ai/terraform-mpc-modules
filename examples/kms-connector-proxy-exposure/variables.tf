@@ -61,6 +61,12 @@ variable "subnet_ids" {
   type        = list(string)
 }
 
+variable "allowed_ipv4_addresses" {
+  description = "Restrict ALB HTTPS to these source IPv4 addresses. Omit for public access."
+  type        = set(string)
+  default     = null
+}
+
 variable "namespace" {
   description = "Kubernetes namespace of the kms-connector proxy Service"
   type        = string

@@ -9,6 +9,8 @@ module "kms_connector_proxy_exposure" {
   vpc_id          = var.vpc_id
   subnet_ids      = var.subnet_ids
 
+  allowed_ipv4_addresses = var.allowed_ipv4_addresses
+
   namespace    = var.namespace
   service_name = var.service_name
 
