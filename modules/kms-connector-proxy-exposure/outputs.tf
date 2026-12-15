@@ -1,0 +1,44 @@
+output "fqdn" {
+  description = "Public DNS name of the proxy. Relayers use https://<fqdn> as the kms-connector endpoint URL."
+  value       = aws_route53_record.this.fqdn
+}
+
+output "alb_arn" {
+  description = "ARN of the ALB."
+  value       = aws_lb.this.arn
+}
+
+output "alb_dns_name" {
+  description = "AWS-generated DNS name of the ALB."
+  value       = aws_lb.this.dns_name
+}
+
+output "target_group_arn" {
+  description = "ARN of the target group the TargetGroupBinding registers the proxy pods in."
+  value       = aws_lb_target_group.this.arn
+}
+
+output "web_acl_arn" {
+  description = "ARN of the WAF web ACL associated with the ALB."
+  value       = aws_wafv2_web_acl.this.arn
+}
+
+output "waf_rate_limit" {
+  description = "Requests per source IP over 60 seconds above which the WAF rate rule matches."
+  value       = local.waf_rate_limit
+}
+
+output "certificate_arn" {
+  description = "ARN of the ACM certificate served by the HTTPS listener."
+  value       = aws_acm_certificate.this.arn
+}
+
+output "security_group_id" {
+  description = "ID of the ALB security group. The TargetGroupBinding opens the proxy pods to it."
+  value       = aws_security_group.alb.id
+}
+
+output "log_bucket_names" {
+  description = "Names of the log buckets created by the module, keyed by alb and waf."
+  value       = { for key, bucket in aws_s3_bucket.logs : key => bucket.id }
+}

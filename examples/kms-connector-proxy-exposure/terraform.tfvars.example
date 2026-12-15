@@ -1,0 +1,38 @@
+# AWS Configuration
+aws_region  = "eu-west-1"
+aws_profile = "my-aws-profile"
+
+# Kubernetes Provider Configuration
+cluster_name                   = "my-eks-cluster"
+kubeconfig_path                = "~/.kube/config"
+kubeconfig_context             = "arn:aws:eks:eu-west-1:123456789012:cluster/my-eks-cluster"
+use_eks_cluster_authentication = false
+
+# Exposure Configuration
+name            = "kms-connector-example"
+domain_name     = "kms-connector.example.com"
+route53_zone_id = "Z0123456789ABCDEFGHIJ"
+vpc_id          = "vpc-0123456789abcdef0"
+subnet_ids = [
+  "subnet-0123456789abcdef0",
+  "subnet-0123456789abcdef1",
+  "subnet-0123456789abcdef2",
+]
+
+namespace    = "kms"
+service_name = "kms-connector-proxy"
+
+# KMS_CONNECTOR_RATE_LIMIT_PER_SECOND of the proxy, gives a WAF limit of 12,000 requests per IP per minute
+proxy_rate_limit_per_second = 100
+rate_limit_action           = "count"
+
+enable_access_logs = true
+enable_waf_logs    = true
+
+# Tagging
+common_tags = {
+  "terraform"   = "true"
+  "module"      = "kms-connector-proxy-exposure"
+  "environment" = "example"
+  "ManagedBy"   = "terraform"
+}

@@ -100,11 +100,19 @@ jobs:
           args: 'terraform_validate --color=always --show-diff-on-failure --files $(ls *.tf)'
 
   preCommitMaxVersion:
-    name: Max TF pre-commit
+    name: Max TF pre-commit (${{ matrix.directory }})
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     needs: collectInputs
+    strategy:
+      matrix:
+        include:
+          # Only the exposure module and its example require an exact CLI version.
+          - directory: .
+            pathspec: ':!*/kms-connector-proxy-exposure/*'
+          - directory: modules/kms-connector-proxy-exposure
+            pathspec: '*/kms-connector-proxy-exposure/*'
     steps:
       # https://github.com/orgs/community/discussions/25678#discussioncomment-5242449
       - name: Delete huge unnecessary tools folder
@@ -124,6 +132,8 @@ jobs:
       - name: Terraform min/max versions
         id: minMax
         uses: clowdhaus/terraform-min-max@9a19164e967d57d2b8f1e5b0854f39bc73265d8b # v1.3.1
+        with:
+          directory: ${{ matrix.directory }}
 
       - name: Pre-commit Terraform ${{ steps.minMax.outputs.maxVersion }}
         uses: clowdhaus/terraform-composite-actions/pre-commit@8aef6513928e6e56c30662afb34a21bf4bf5d9f4 # v1.11.1
@@ -132,3 +142,6 @@ jobs:
           tflint-version: ${{ env.TFLINT_VERSION }}
           terraform-docs-version: ${{ env.TERRAFORM_DOCS_VERSION }}
           install-hcledit: true
+          args: >-
+            --color=always --show-diff-on-failure --files
+            $(git ls-files --format='./%(path)' -- '${{ matrix.pathspec }}')

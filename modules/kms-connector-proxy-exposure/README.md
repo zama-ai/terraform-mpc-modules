@@ -1,0 +1,105 @@
+# kms-connector Proxy Exposure Module
+
+Exposes the kms-connector proxy of an MPC party to relayers through an internet-facing AWS ALB protected by AWS WAF.
+
+The module creates the ACM certificate, the Route 53 records, the ALB with its HTTPS listener and target group, the web ACL, optional log buckets and alarms, and the `TargetGroupBinding` that lets the AWS Load Balancer Controller register the proxy pods. The proxy keeps its own TLS: the ALB re-encrypts to the pods on port 8443 and health checks `/healthz` on port 9100.
+
+Requirements on the cluster:
+
+- AWS Load Balancer Controller v2 with the `TargetGroupBinding` CRD.
+- The kms-connector chart deployed with `kmsConnectorProxy.enabled: true` and TLS enabled.
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | 1.17.2 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | 6.75.0 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | 3.6.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.75.0 |
+| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | 3.6.0 |
+
+## Modules
+
+No modules.
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [aws_acm_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate) | resource |
+| [aws_acm_certificate_validation.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate_validation) | resource |
+| [aws_cloudwatch_metric_alarm.alb_5xx](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.no_healthy_target](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.waf_blocked_requests](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_lb.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/lb) | resource |
+| [aws_lb_listener.https](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/lb_listener) | resource |
+| [aws_lb_target_group.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/lb_target_group) | resource |
+| [aws_route53_record.certificate_validation](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/route53_record) | resource |
+| [aws_route53_record.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/route53_record) | resource |
+| [aws_s3_bucket.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket_lifecycle_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_lifecycle_configuration) | resource |
+| [aws_s3_bucket_policy.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_policy) | resource |
+| [aws_s3_bucket_public_access_block.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_security_group.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group) | resource |
+| [aws_vpc_security_group_egress_rule.alb_to_proxy](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/vpc_security_group_egress_rule) | resource |
+| [aws_vpc_security_group_ingress_rule.alb_https](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/vpc_security_group_ingress_rule) | resource |
+| [aws_wafv2_web_acl.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/wafv2_web_acl) | resource |
+| [aws_wafv2_web_acl_association.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/wafv2_web_acl_association) | resource |
+| [aws_wafv2_web_acl_logging_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/wafv2_web_acl_logging_configuration) | resource |
+| [kubernetes_labels.readiness_gate](https://registry.terraform.io/providers/hashicorp/kubernetes/3.6.0/docs/resources/labels) | resource |
+| [kubernetes_manifest.target_group_binding](https://registry.terraform.io/providers/hashicorp/kubernetes/3.6.0/docs/resources/manifest) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.alb_logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.waf_logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/iam_policy_document) | data source |
+| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/partition) | data source |
+| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/region) | data source |
+| [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/vpc) | data source |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_alarm_actions"></a> [alarm\_actions](#input\_alarm\_actions) | ARNs notified when an alarm fires or recovers (e.g. SNS topics). Empty means the alarms only change state. | `list(string)` | `[]` | no |
+| <a name="input_alb_5xx_alarm_threshold"></a> [alb\_5xx\_alarm\_threshold](#input\_alb\_5xx\_alarm\_threshold) | 5xx answers (from the ALB and from the proxy) over 5 minutes above which the alarm fires. | `number` | `10` | no |
+| <a name="input_domain_name"></a> [domain\_name](#input\_domain\_name) | Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. It must sit in the Route 53 zone given by route53\_zone\_id. | `string` | n/a | yes |
+| <a name="input_enable_access_logs"></a> [enable\_access\_logs](#input\_enable\_access\_logs) | Write ALB access logs to an S3 bucket created by the module. | `bool` | `false` | no |
+| <a name="input_enable_alarms"></a> [enable\_alarms](#input\_enable\_alarms) | Create CloudWatch alarms on WAF blocked requests, ALB 5xx answers and the healthy target count. | `bool` | `false` | no |
+| <a name="input_enable_waf_logs"></a> [enable\_waf\_logs](#input\_enable\_waf\_logs) | Write WAF logs to an S3 bucket created by the module. The Authorization header is redacted. | `bool` | `false` | no |
+| <a name="input_force_destroy_log_buckets"></a> [force\_destroy\_log\_buckets](#input\_force\_destroy\_log\_buckets) | Let terraform destroy delete the log buckets even when they still hold logs. | `bool` | `false` | no |
+| <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Days after which log objects expire in the log buckets. | `number` | `90` | no |
+| <a name="input_manage_namespace_readiness_gate_label"></a> [manage\_namespace\_readiness\_gate\_label](#input\_manage\_namespace\_readiness\_gate\_label) | Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it. | `bool` | `true` | no |
+| <a name="input_name"></a> [name](#input\_name) | Name of the ALB, target group, web ACL, security group and TargetGroupBinding. Also used in the log bucket names, so it must be unique in the AWS account. | `string` | n/a | yes |
+| <a name="input_namespace"></a> [namespace](#input\_namespace) | Kubernetes namespace of the kms-connector proxy Service. | `string` | n/a | yes |
+| <a name="input_proxy_rate_limit_per_second"></a> [proxy\_rate\_limit\_per\_second](#input\_proxy\_rate\_limit\_per\_second) | Per-signer limit configured on the proxy (KMS\_CONNECTOR\_RATE\_LIMIT\_PER\_SECOND). Input of the WAF per-IP limit. | `number` | `100` | no |
+| <a name="input_proxy_replicas"></a> [proxy\_replicas](#input\_proxy\_replicas) | Number of proxy replicas (kmsConnectorProxy.replicas). Input of the WAF per-IP limit. | `number` | `1` | no |
+| <a name="input_rate_limit_action"></a> [rate\_limit\_action](#input\_rate\_limit\_action) | Action of the WAF per-IP rate rule: count (observe only) or block (answer 429 with Retry-After: 60). | `string` | `"count"` | no |
+| <a name="input_route53_zone_id"></a> [route53\_zone\_id](#input\_route53\_zone\_id) | ID of the public Route 53 hosted zone holding domain\_name. The module writes the ACM validation records and the ALB alias record there. | `string` | n/a | yes |
+| <a name="input_service_name"></a> [service\_name](#input\_service\_name) | Name of the kms-connector proxy Service rendered by the kms-connector chart (kmsConnectorProxy). | `string` | n/a | yes |
+| <a name="input_signers_per_ip"></a> [signers\_per\_ip](#input\_signers\_per\_ip) | Number of relayer signers expected behind one source IP. Input of the WAF per-IP limit. | `number` | `1` | no |
+| <a name="input_subnet_ids"></a> [subnet\_ids](#input\_subnet\_ids) | Public subnet IDs for the internet-facing ALB, in at least two availability zones. | `list(string)` | n/a | yes |
+| <a name="input_tags"></a> [tags](#input\_tags) | Tags applied to every AWS resource created by the module. | `map(string)` | `{}` | no |
+| <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of the VPC that runs the EKS cluster hosting the proxy pods. | `string` | n/a | yes |
+| <a name="input_waf_blocked_requests_alarm_threshold"></a> [waf\_blocked\_requests\_alarm\_threshold](#input\_waf\_blocked\_requests\_alarm\_threshold) | Requests blocked by the web ACL over 5 minutes above which the alarm fires. | `number` | `1000` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| <a name="output_alb_arn"></a> [alb\_arn](#output\_alb\_arn) | ARN of the ALB. |
+| <a name="output_alb_dns_name"></a> [alb\_dns\_name](#output\_alb\_dns\_name) | AWS-generated DNS name of the ALB. |
+| <a name="output_certificate_arn"></a> [certificate\_arn](#output\_certificate\_arn) | ARN of the ACM certificate served by the HTTPS listener. |
+| <a name="output_fqdn"></a> [fqdn](#output\_fqdn) | Public DNS name of the proxy. Relayers use https://<fqdn> as the kms-connector endpoint URL. |
+| <a name="output_log_bucket_names"></a> [log\_bucket\_names](#output\_log\_bucket\_names) | Names of the log buckets created by the module, keyed by alb and waf. |
+| <a name="output_security_group_id"></a> [security\_group\_id](#output\_security\_group\_id) | ID of the ALB security group. The TargetGroupBinding opens the proxy pods to it. |
+| <a name="output_target_group_arn"></a> [target\_group\_arn](#output\_target\_group\_arn) | ARN of the target group the TargetGroupBinding registers the proxy pods in. |
+| <a name="output_waf_rate_limit"></a> [waf\_rate\_limit](#output\_waf\_rate\_limit) | Requests per source IP over 60 seconds above which the WAF rate rule matches. |
+| <a name="output_web_acl_arn"></a> [web\_acl\_arn](#output\_web\_acl\_arn) | ARN of the WAF web ACL associated with the ALB. |
+<!-- END_TF_DOCS -->

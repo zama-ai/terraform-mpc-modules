@@ -1,0 +1,153 @@
+variable "name" {
+  description = "Name of the ALB, target group, web ACL, security group and TargetGroupBinding. Also used in the log bucket names, so it must be unique in the AWS account."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$", var.name))
+    error_message = "name must be 1-32 lowercase alphanumeric characters or hyphens, and must not start or end with a hyphen."
+  }
+}
+
+variable "domain_name" {
+  description = "Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. It must sit in the Route 53 zone given by route53_zone_id."
+  type        = string
+}
+
+variable "route53_zone_id" {
+  description = "ID of the public Route 53 hosted zone holding domain_name. The module writes the ACM validation records and the ALB alias record there."
+  type        = string
+}
+
+variable "vpc_id" {
+  description = "ID of the VPC that runs the EKS cluster hosting the proxy pods."
+  type        = string
+}
+
+variable "subnet_ids" {
+  description = "Public subnet IDs for the internet-facing ALB, in at least two availability zones."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.subnet_ids) >= 2
+    error_message = "An ALB needs subnets in at least two availability zones."
+  }
+}
+
+variable "namespace" {
+  description = "Kubernetes namespace of the kms-connector proxy Service."
+  type        = string
+}
+
+variable "service_name" {
+  description = "Name of the kms-connector proxy Service rendered by the kms-connector chart (kmsConnectorProxy)."
+  type        = string
+}
+
+variable "manage_namespace_readiness_gate_label" {
+  description = "Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it."
+  type        = bool
+  default     = true
+}
+
+variable "proxy_rate_limit_per_second" {
+  description = "Per-signer limit configured on the proxy (KMS_CONNECTOR_RATE_LIMIT_PER_SECOND). Input of the WAF per-IP limit."
+  type        = number
+  default     = 100
+
+  validation {
+    condition     = var.proxy_rate_limit_per_second >= 1 && floor(var.proxy_rate_limit_per_second) == var.proxy_rate_limit_per_second
+    error_message = "proxy_rate_limit_per_second must be a whole number of at least 1."
+  }
+}
+
+variable "proxy_replicas" {
+  description = "Number of proxy replicas (kmsConnectorProxy.replicas). Input of the WAF per-IP limit."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.proxy_replicas >= 1 && floor(var.proxy_replicas) == var.proxy_replicas
+    error_message = "proxy_replicas must be a whole number of at least 1."
+  }
+}
+
+variable "signers_per_ip" {
+  description = "Number of relayer signers expected behind one source IP. Input of the WAF per-IP limit."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.signers_per_ip >= 1 && floor(var.signers_per_ip) == var.signers_per_ip
+    error_message = "signers_per_ip must be a whole number of at least 1."
+  }
+}
+
+variable "rate_limit_action" {
+  description = "Action of the WAF per-IP rate rule: count (observe only) or block (answer 429 with Retry-After: 60)."
+  type        = string
+  default     = "count"
+
+  validation {
+    condition     = contains(["count", "block"], var.rate_limit_action)
+    error_message = "rate_limit_action must be either 'count' or 'block'."
+  }
+}
+
+variable "enable_access_logs" {
+  description = "Write ALB access logs to an S3 bucket created by the module."
+  type        = bool
+  default     = false
+}
+
+variable "enable_waf_logs" {
+  description = "Write WAF logs to an S3 bucket created by the module. The Authorization header is redacted."
+  type        = bool
+  default     = false
+}
+
+variable "log_retention_days" {
+  description = "Days after which log objects expire in the log buckets."
+  type        = number
+  default     = 90
+
+  validation {
+    condition     = var.log_retention_days >= 1 && floor(var.log_retention_days) == var.log_retention_days
+    error_message = "log_retention_days must be a whole number of at least 1."
+  }
+}
+
+variable "force_destroy_log_buckets" {
+  description = "Let terraform destroy delete the log buckets even when they still hold logs."
+  type        = bool
+  default     = false
+}
+
+variable "enable_alarms" {
+  description = "Create CloudWatch alarms on WAF blocked requests, ALB 5xx answers and the healthy target count."
+  type        = bool
+  default     = false
+}
+
+variable "alarm_actions" {
+  description = "ARNs notified when an alarm fires or recovers (e.g. SNS topics). Empty means the alarms only change state."
+  type        = list(string)
+  default     = []
+}
+
+variable "waf_blocked_requests_alarm_threshold" {
+  description = "Requests blocked by the web ACL over 5 minutes above which the alarm fires."
+  type        = number
+  default     = 1000
+}
+
+variable "alb_5xx_alarm_threshold" {
+  description = "5xx answers (from the ALB and from the proxy) over 5 minutes above which the alarm fires."
+  type        = number
+  default     = 10
+}
+
+variable "tags" {
+  description = "Tags applied to every AWS resource created by the module."
+  type        = map(string)
+  default     = {}
+}
