@@ -101,7 +101,7 @@ No modules.
 | <a name="input_namespace"></a> [namespace](#input\_namespace) | Kubernetes namespace of the kms-connector proxy Service. | `string` | n/a | yes |
 | <a name="input_proxy_rate_limit_per_second"></a> [proxy\_rate\_limit\_per\_second](#input\_proxy\_rate\_limit\_per\_second) | Per-signer limit configured on the proxy (KMS\_CONNECTOR\_RATE\_LIMIT\_PER\_SECOND). Input of the WAF per-IP limit. | `number` | `100` | no |
 | <a name="input_proxy_replicas"></a> [proxy\_replicas](#input\_proxy\_replicas) | Number of proxy replicas (kmsConnectorProxy.replicas). Input of the WAF per-IP limit. | `number` | `1` | no |
-| <a name="input_rate_limit_action"></a> [rate\_limit\_action](#input\_rate\_limit\_action) | Action of the WAF per-IP rate rule: count (observe only) or block (answer 429 with Retry-After: 60). | `string` | `"count"` | no |
+| <a name="input_rate_limit_action"></a> [rate\_limit\_action](#input\_rate\_limit\_action) | Action of the WAF per-IP rate rule: count (observe only) or block (answer 429 with Retry-After: 60). | `string` | `"block"` | no |
 | <a name="input_route53_zone_id"></a> [route53\_zone\_id](#input\_route53\_zone\_id) | ID of the public Route 53 hosted zone holding domain\_name. The module writes the ACM validation records and the ALB alias record there. | `string` | n/a | yes |
 | <a name="input_service_name"></a> [service\_name](#input\_service\_name) | Name of the kms-connector proxy Service rendered by the kms-connector chart (kmsConnectorProxy). | `string` | n/a | yes |
 | <a name="input_signers_per_ip"></a> [signers\_per\_ip](#input\_signers\_per\_ip) | Number of relayer signers expected behind one source IP. Input of the WAF per-IP limit. | `number` | `1` | no |

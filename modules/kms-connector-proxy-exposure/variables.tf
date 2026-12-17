@@ -98,7 +98,7 @@ variable "signers_per_ip" {
 variable "rate_limit_action" {
   description = "Action of the WAF per-IP rate rule: count (observe only) or block (answer 429 with Retry-After: 60)."
   type        = string
-  default     = "count"
+  default     = "block"
 
   validation {
     condition     = contains(["count", "block"], var.rate_limit_action)

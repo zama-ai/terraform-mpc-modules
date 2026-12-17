@@ -87,7 +87,7 @@ variable "proxy_rate_limit_per_second" {
 variable "rate_limit_action" {
   description = "Action of the WAF per-IP rate rule: count or block"
   type        = string
-  default     = "count"
+  default     = "block"
 }
 
 variable "enable_waf_metrics" {
