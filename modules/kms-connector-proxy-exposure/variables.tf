@@ -57,7 +57,7 @@ variable "service_name" {
 }
 
 variable "manage_namespace_readiness_gate_label" {
-  description = "Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it."
+  description = "Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it. If another Terraform resource manages the namespace (e.g. mpc-party with create_namespace = true), set this to false and add the label there (namespace_labels), or its next apply removes it."
   type        = bool
   default     = true
 }
@@ -103,6 +103,17 @@ variable "rate_limit_action" {
   validation {
     condition     = contains(["count", "block"], var.rate_limit_action)
     error_message = "rate_limit_action must be either 'count' or 'block'."
+  }
+}
+
+variable "common_rule_set_action" {
+  description = "Action of the AWS core rule set (AWSManagedRulesCommonRuleSet): block, or count to watch for false positives in the WAF logs before blocking."
+  type        = string
+  default     = "block"
+
+  validation {
+    condition     = contains(["count", "block"], var.common_rule_set_action)
+    error_message = "common_rule_set_action must be either 'count' or 'block'."
   }
 }
 

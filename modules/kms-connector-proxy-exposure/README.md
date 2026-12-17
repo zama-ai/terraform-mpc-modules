@@ -28,16 +28,16 @@ CloudWatch delivery requires permissions to manage log groups, log deliveries an
 
 | Name | Version |
 | ---- | ------- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | 1.17.2 |
-| <a name="requirement_aws"></a> [aws](#requirement\_aws) | 6.75.0 |
-| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | 3.6.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | ~> 1.17 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | ~> 6.75 |
+| <a name="requirement_kubernetes"></a> [kubernetes](#requirement\_kubernetes) | ~> 3.6 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.75.0 |
-| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | 3.6.0 |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | ~> 6.75 |
+| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | ~> 3.6 |
 
 ## Modules
 
@@ -47,39 +47,39 @@ No modules.
 
 | Name | Type |
 | ---- | ---- |
-| [aws_acm_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate) | resource |
-| [aws_acm_certificate_validation.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate_validation) | resource |
-| [aws_cloudwatch_log_delivery.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_delivery) | resource |
-| [aws_cloudwatch_log_delivery_destination.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_delivery_destination) | resource |
-| [aws_cloudwatch_log_delivery_source.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_delivery_source) | resource |
-| [aws_cloudwatch_log_group.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_group) | resource |
-| [aws_cloudwatch_metric_alarm.alb_5xx](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_cloudwatch_metric_alarm.no_healthy_target](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_cloudwatch_metric_alarm.waf_blocked_requests](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_lb.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/lb) | resource |
-| [aws_lb_listener.https](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/lb_listener) | resource |
-| [aws_lb_target_group.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/lb_target_group) | resource |
-| [aws_route53_record.certificate_validation](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/route53_record) | resource |
-| [aws_route53_record.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/route53_record) | resource |
-| [aws_s3_bucket.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket) | resource |
-| [aws_s3_bucket_lifecycle_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_lifecycle_configuration) | resource |
-| [aws_s3_bucket_policy.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_policy) | resource |
-| [aws_s3_bucket_public_access_block.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_public_access_block) | resource |
-| [aws_s3_bucket_server_side_encryption_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
-| [aws_security_group.alb](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group) | resource |
-| [aws_vpc_security_group_egress_rule.alb_to_proxy](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/vpc_security_group_egress_rule) | resource |
-| [aws_vpc_security_group_ingress_rule.alb_https](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/vpc_security_group_ingress_rule) | resource |
-| [aws_wafv2_web_acl.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/wafv2_web_acl) | resource |
-| [aws_wafv2_web_acl_association.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/wafv2_web_acl_association) | resource |
-| [aws_wafv2_web_acl_logging_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/wafv2_web_acl_logging_configuration) | resource |
-| [kubernetes_labels.readiness_gate](https://registry.terraform.io/providers/hashicorp/kubernetes/3.6.0/docs/resources/labels) | resource |
-| [kubernetes_manifest.target_group_binding](https://registry.terraform.io/providers/hashicorp/kubernetes/3.6.0/docs/resources/manifest) | resource |
-| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/caller_identity) | data source |
-| [aws_iam_policy_document.alb_logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/iam_policy_document) | data source |
-| [aws_iam_policy_document.waf_logs](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/iam_policy_document) | data source |
-| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/partition) | data source |
-| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/region) | data source |
-| [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/vpc) | data source |
+| [aws_acm_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acm_certificate) | resource |
+| [aws_acm_certificate_validation.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acm_certificate_validation) | resource |
+| [aws_cloudwatch_log_delivery.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_delivery) | resource |
+| [aws_cloudwatch_log_delivery_destination.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_delivery_destination) | resource |
+| [aws_cloudwatch_log_delivery_source.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_delivery_source) | resource |
+| [aws_cloudwatch_log_group.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
+| [aws_cloudwatch_metric_alarm.alb_5xx](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.no_healthy_target](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.waf_blocked_requests](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_lb.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb) | resource |
+| [aws_lb_listener.https](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_listener) | resource |
+| [aws_lb_target_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_target_group) | resource |
+| [aws_route53_record.certificate_validation](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
+| [aws_route53_record.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
+| [aws_s3_bucket.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket_lifecycle_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
+| [aws_s3_bucket_policy.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
+| [aws_s3_bucket_public_access_block.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_security_group.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
+| [aws_vpc_security_group_egress_rule.alb_to_proxy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_egress_rule) | resource |
+| [aws_vpc_security_group_ingress_rule.alb_https](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
+| [aws_wafv2_web_acl.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl) | resource |
+| [aws_wafv2_web_acl_association.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_association) | resource |
+| [aws_wafv2_web_acl_logging_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_logging_configuration) | resource |
+| [kubernetes_labels.readiness_gate](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/labels) | resource |
+| [kubernetes_manifest.target_group_binding](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.alb_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.waf_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
+| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
+| [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/vpc) | data source |
 
 ## Inputs
 
@@ -88,6 +88,7 @@ No modules.
 | <a name="input_alarm_actions"></a> [alarm\_actions](#input\_alarm\_actions) | ARNs notified when an alarm fires or recovers (e.g. SNS topics). Empty means the alarms only change state. | `list(string)` | `[]` | no |
 | <a name="input_alb_5xx_alarm_threshold"></a> [alb\_5xx\_alarm\_threshold](#input\_alb\_5xx\_alarm\_threshold) | 5xx answers (from the ALB and from the proxy) over 5 minutes above which the alarm fires. | `number` | `10` | no |
 | <a name="input_allowed_ipv4_addresses"></a> [allowed\_ipv4\_addresses](#input\_allowed\_ipv4\_addresses) | Optional set of source IPv4 addresses allowed to reach the ALB on TCP 443. Omit for public HTTPS access. | `set(string)` | `null` | no |
+| <a name="input_common_rule_set_action"></a> [common\_rule\_set\_action](#input\_common\_rule\_set\_action) | Action of the AWS core rule set (AWSManagedRulesCommonRuleSet): block, or count to watch for false positives in the WAF logs before blocking. | `string` | `"block"` | no |
 | <a name="input_domain_name"></a> [domain\_name](#input\_domain\_name) | Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. It must sit in the Route 53 zone given by route53\_zone\_id. | `string` | n/a | yes |
 | <a name="input_enable_access_logs"></a> [enable\_access\_logs](#input\_enable\_access\_logs) | Send ALB access logs to log\_destination. | `bool` | `false` | no |
 | <a name="input_enable_alarms"></a> [enable\_alarms](#input\_enable\_alarms) | Create CloudWatch alarms on WAF blocked requests, ALB 5xx answers and the healthy target count. | `bool` | `false` | no |
@@ -96,7 +97,7 @@ No modules.
 | <a name="input_force_destroy_log_buckets"></a> [force\_destroy\_log\_buckets](#input\_force\_destroy\_log\_buckets) | Let terraform destroy delete the log buckets even when they still hold logs. | `bool` | `false` | no |
 | <a name="input_log_destination"></a> [log\_destination](#input\_log\_destination) | Destination for enabled logs: s3 (separate buckets) or cloudwatch (separate log groups, recommended for Grafana). | `string` | `"s3"` | no |
 | <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Retention in days for S3 objects or CloudWatch log events. For CloudWatch, use a supported retention period such as 14, 30 or 90. | `number` | `90` | no |
-| <a name="input_manage_namespace_readiness_gate_label"></a> [manage\_namespace\_readiness\_gate\_label](#input\_manage\_namespace\_readiness\_gate\_label) | Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it. | `bool` | `true` | no |
+| <a name="input_manage_namespace_readiness_gate_label"></a> [manage\_namespace\_readiness\_gate\_label](#input\_manage\_namespace\_readiness\_gate\_label) | Set elbv2.k8s.aws/pod-readiness-gate-inject=enabled on the namespace so rollouts wait for the ALB to see new pods as healthy. When several exposures share a namespace, let only one of them manage the label: destroying any owner removes it. If another Terraform resource manages the namespace (e.g. mpc-party with create\_namespace = true), set this to false and add the label there (namespace\_labels), or its next apply removes it. | `bool` | `true` | no |
 | <a name="input_name"></a> [name](#input\_name) | Name of the ALB, target group, web ACL, security group and TargetGroupBinding. Also used in the log bucket names, so it must be unique in the AWS account. | `string` | n/a | yes |
 | <a name="input_namespace"></a> [namespace](#input\_namespace) | Kubernetes namespace of the kms-connector proxy Service. | `string` | n/a | yes |
 | <a name="input_proxy_rate_limit_per_second"></a> [proxy\_rate\_limit\_per\_second](#input\_proxy\_rate\_limit\_per\_second) | Per-signer limit configured on the proxy (KMS\_CONNECTOR\_RATE\_LIMIT\_PER\_SECOND). Input of the WAF per-IP limit. | `number` | `100` | no |

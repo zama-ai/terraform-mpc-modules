@@ -196,7 +196,7 @@ The `kms-connector-proxy-exposure` module puts an internet-facing ALB and an AWS
 **Key Features:**
 - 🔒 **TLS end to end**: ACM certificate on the listener, re-encryption to the proxy pods
 - 🧱 **WAF**: IP reputation list, route allowlist, per-IP rate limit derived from the proxy's per-signer limit, AWS core rule set
-- 📜 **Optional logs and alarms**: ALB access logs and WAF logs to S3, CloudWatch alarms
+- 📜 **Optional logs and alarms**: ALB access logs and WAF logs to S3 or CloudWatch Logs, CloudWatch alarms
 
 **[📖 View Complete Documentation →](./modules/kms-connector-proxy-exposure/README.md)**
 

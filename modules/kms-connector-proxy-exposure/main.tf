@@ -149,6 +149,24 @@ data "aws_iam_policy_document" "alb_logs" {
       values   = ["arn:${local.partition}:elasticloadbalancing:${local.region}:${local.account_id}:loadbalancer/*"]
     }
   }
+
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["s3:*"]
+    resources = [aws_s3_bucket.logs["alb"].arn, "${aws_s3_bucket.logs["alb"].arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
 }
 
 data "aws_iam_policy_document" "waf_logs" {
@@ -203,6 +221,24 @@ data "aws_iam_policy_document" "waf_logs" {
       test     = "ArnLike"
       variable = "aws:SourceArn"
       values   = ["arn:${local.partition}:logs:${local.region}:${local.account_id}:*"]
+    }
+  }
+
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["s3:*"]
+    resources = [aws_s3_bucket.logs["waf"].arn, "${aws_s3_bucket.logs["waf"].arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
     }
   }
 }
@@ -576,7 +612,15 @@ resource "aws_wafv2_web_acl" "this" {
     priority = 3
 
     override_action {
-      none {}
+      dynamic "none" {
+        for_each = var.common_rule_set_action == "block" ? [1] : []
+        content {}
+      }
+
+      dynamic "count" {
+        for_each = var.common_rule_set_action == "count" ? [1] : []
+        content {}
+      }
     }
 
     statement {
@@ -584,7 +628,7 @@ resource "aws_wafv2_web_acl" "this" {
         vendor_name = "AWS"
         name        = "AWSManagedRulesCommonRuleSet"
 
-        # The proxy accepts bodies up to 1 MiB; the WAF on an ALB only inspects the first 8 KB.
+        # The proxy accepts bodies larger than the 8 KB the WAF inspects on an ALB.
         rule_action_override {
           name = "SizeRestrictions_BODY"
 

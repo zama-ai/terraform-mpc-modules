@@ -27,7 +27,7 @@ service_name = "kms-connector-proxy"
 
 # KMS_CONNECTOR_RATE_LIMIT_PER_SECOND of the proxy, gives a WAF limit of 12,000 requests per IP per minute
 proxy_rate_limit_per_second = 100
-rate_limit_action           = "count"
+rate_limit_action           = "block"
 
 # Recommended for Grafana: CloudWatch metrics and 14 days of request logs.
 # Both logs are optional. Set log_destination to "s3" for bucket delivery instead.

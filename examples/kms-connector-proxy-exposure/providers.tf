@@ -1,5 +1,5 @@
 terraform {
-  required_version = "1.17.2"
+  required_version = "~> 1.17"
 
   required_providers {
     aws = {
@@ -29,9 +29,12 @@ provider "kubernetes" {
   host                   = var.use_eks_cluster_authentication ? data.aws_eks_cluster.this[0].endpoint : null
   cluster_ca_certificate = var.use_eks_cluster_authentication ? base64decode(data.aws_eks_cluster.this[0].certificate_authority[0].data) : null
 
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    args        = ["eks", "get-token", "--cluster-name", var.cluster_name, "--region", var.aws_region]
-    command     = "aws"
+  dynamic "exec" {
+    for_each = var.use_eks_cluster_authentication ? [1] : []
+    content {
+      api_version = "client.authentication.k8s.io/v1beta1"
+      args        = ["eks", "get-token", "--cluster-name", var.cluster_name, "--region", var.aws_region]
+      command     = "aws"
+    }
   }
 }
