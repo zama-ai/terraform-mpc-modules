@@ -453,6 +453,18 @@ resource "aws_wafv2_web_acl" "this" {
     })
   }
 
+  # A blocked route answers in the connector's error shape too, so the relayer logs why instead of a bare 403.
+  # `unknown` is an existing connector code, so the relayer needs no change; a retry hits the same rule.
+  custom_response_body {
+    key          = "route_blocked"
+    content_type = "APPLICATION_JSON"
+    content = jsonencode({
+      code      = "unknown"
+      message   = "blocked by the WAF: route not allowed"
+      retryable = false
+    })
+  }
+
   rule {
     name     = "aws-ip-reputation-list"
     priority = 0
@@ -481,7 +493,12 @@ resource "aws_wafv2_web_acl" "this" {
     priority = 1
 
     action {
-      block {}
+      block {
+        custom_response {
+          response_code            = 403
+          custom_response_body_key = "route_blocked"
+        }
+      }
     }
 
     statement {
