@@ -63,6 +63,7 @@ resource "aws_acm_certificate" "this" {
 resource "aws_route53_record" "certificate_validation" {
   for_each = {
     for option in aws_acm_certificate.this.domain_validation_options : option.domain_name => option
+    if var.route53_zone_id != null
   }
 
   zone_id         = var.route53_zone_id
@@ -73,6 +74,8 @@ resource "aws_route53_record" "certificate_validation" {
   allow_overwrite = true
 }
 
+# Without route53_zone_id, this waits for the records created outside the module
+# (certificate_validation_records).
 resource "aws_acm_certificate_validation" "this" {
   certificate_arn         = aws_acm_certificate.this.arn
   validation_record_fqdns = [for record in aws_route53_record.certificate_validation : record.fqdn]
@@ -397,6 +400,8 @@ resource "aws_lb_listener" "https" {
 
 # The name only resolves once the web ACL protects the ALB.
 resource "aws_route53_record" "this" {
+  count = var.route53_zone_id != null ? 1 : 0
+
   zone_id = var.route53_zone_id
   name    = var.domain_name
   type    = "A"

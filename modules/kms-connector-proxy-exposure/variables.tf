@@ -9,13 +9,14 @@ variable "name" {
 }
 
 variable "domain_name" {
-  description = "Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. It must sit in the Route 53 zone given by route53_zone_id."
+  description = "Public DNS name relayers use to reach the proxy, e.g. kms-connector-1.mpc.dev.zama.cloud. With route53_zone_id, it must sit in that zone; without it, point it at alb_dns_name (CNAME) in the DNS provider holding it."
   type        = string
 }
 
 variable "route53_zone_id" {
-  description = "ID of the public Route 53 hosted zone holding domain_name. The module writes the ACM validation records and the ALB alias record there."
+  description = "Optional ID of the public Route 53 hosted zone holding domain_name. When set, the module writes the ACM validation records and the ALB alias record there. When null, create the certificate_validation_records and a CNAME from domain_name to alb_dns_name in your own DNS: the apply waits until ACM sees the validation records."
   type        = string
+  default     = null
 }
 
 variable "vpc_id" {

@@ -1,6 +1,6 @@
 output "fqdn" {
   description = "Public DNS name of the proxy. Relayers use https://<fqdn> as the kms-connector endpoint URL."
-  value       = aws_route53_record.this.fqdn
+  value       = var.route53_zone_id != null ? aws_route53_record.this[0].fqdn : var.domain_name
 }
 
 output "alb_arn" {
@@ -9,8 +9,21 @@ output "alb_arn" {
 }
 
 output "alb_dns_name" {
-  description = "AWS-generated DNS name of the ALB."
+  description = "AWS-generated DNS name of the ALB, the CNAME target of domain_name when route53_zone_id is null. Known once the web ACL protects the ALB."
   value       = aws_lb.this.dns_name
+
+  depends_on = [aws_wafv2_web_acl_association.this]
+}
+
+output "certificate_validation_records" {
+  description = "DNS records ACM checks to issue and renew the certificate, as name, type and value. Create them in your own DNS when route53_zone_id is null, and keep them: ACM renews the certificate only while they resolve."
+  value = [
+    for option in aws_acm_certificate.this.domain_validation_options : {
+      name  = option.resource_record_name
+      type  = option.resource_record_type
+      value = option.resource_record_value
+    }
+  ]
 }
 
 output "target_group_arn" {

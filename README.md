@@ -191,7 +191,7 @@ The `vpc-endpoint-consumer` module creates VPC interface endpoints to connect to
 ### [🛡️ kms-connector Proxy Exposure Module](./modules/kms-connector-proxy-exposure/)
 **Expose the kms-connector proxy to relayers**
 
-The `kms-connector-proxy-exposure` module puts an internet-facing ALB and an AWS WAF web ACL in front of the kms-connector proxy, which relayers call for decryptions without the Gateway. It creates the ACM certificate and Route 53 records, and a `TargetGroupBinding` so the AWS Load Balancer Controller registers the proxy pods.
+The `kms-connector-proxy-exposure` module puts an internet-facing ALB and an AWS WAF web ACL in front of the kms-connector proxy, which relayers call for decryptions without the Gateway. It creates the ACM certificate, the Route 53 records when given a zone (otherwise it outputs the records to create in any DNS provider), and a `TargetGroupBinding` so the AWS Load Balancer Controller registers the proxy pods.
 
 **Key Features:**
 - 🔒 **TLS end to end**: ACM certificate on the listener, re-encryption to the proxy pods
