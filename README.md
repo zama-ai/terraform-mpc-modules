@@ -22,6 +22,7 @@ Each MPC party operates independently on its own EKS cluster and AWS account, wh
 2. **🌉 [vpc-endpoint-provider Module](./modules/vpc-endpoint-provider/)**: Expose the kubernetes services as VPC endpoint services for secure MPC party communication via AWS PrivateLink
 3. **🔌 [vpc-endpoint-consumer Module](./modules/vpc-endpoint-consumer/)**: VPC interface endpoints for connecting to external MPC parties
 4. **🛡️ [kms-connector-proxy-exposure Module](./modules/kms-connector-proxy-exposure/)**: Expose the kms-connector proxy to relayers through an AWS ALB protected by AWS WAF
+5. **🧱 [proxy-exposure Module](./modules/proxy-exposure/)**: Core shared by the proxy exposure modules (ALB, WAF, logs, alarms); call a wrapper instead
 
 ### Examples
 
@@ -202,6 +203,15 @@ The `kms-connector-proxy-exposure` module puts an internet-facing ALB and an AWS
 
 ---
 
+### [🧱 Proxy Exposure Module](./modules/proxy-exposure/)
+**Core shared by the proxy exposure modules**
+
+The `proxy-exposure` module holds the ALB, WAF, logging and alarm settings behind `kms-connector-proxy-exposure` and the `coprocessor-proxy-exposure` module of [terraform-coprocessor-modules](https://github.com/zama-ai/terraform-coprocessor-modules). Each wrapper sets its proxy's ports, health check, timeouts and allowed routes.
+
+**[📖 View Complete Documentation →](./modules/proxy-exposure/README.md)**
+
+---
+
 ## Requirements
 
 - Terraform 1.0+
@@ -288,5 +298,6 @@ For issues and questions:
   - [🌉 VPC Endpoint Provider Module](./modules/vpc-endpoint-provider/README.md)
   - [🔌 VPC Endpoint Consumer Module](./modules/vpc-endpoint-consumer/README.md)
   - [🛡️ kms-connector Proxy Exposure Module](./modules/kms-connector-proxy-exposure/README.md)
+  - [🧱 Proxy Exposure Module](./modules/proxy-exposure/README.md)
 - Consult AWS EKS and S3 best practices
 - Open an issue for bugs or feature requests

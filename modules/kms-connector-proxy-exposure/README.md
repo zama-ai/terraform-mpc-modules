@@ -2,37 +2,16 @@
 
 Exposes the kms-connector proxy of an MPC party to relayers through an internet-facing AWS ALB protected by AWS WAF.
 
-The module creates the ACM certificate, the Route 53 records when `route53_zone_id` is set, the ALB with its HTTPS listener and target group, the web ACL, optional logging and alarms, and the `TargetGroupBinding` that lets the AWS Load Balancer Controller register the proxy pods. The proxy keeps its own TLS: the ALB re-encrypts to the pods on port 8443 and health checks `/healthz` on port 9100.
+It wraps the [proxy-exposure](../proxy-exposure/) core, which holds the ALB, WAF, logging and alarm settings shared with the coprocessor-proxy exposure, and sets what belongs to the kms-connector proxy: the ALB re-encrypts to the pods on port 8443, health checks `/healthz` on port 9100, and the WAF lets through only `POST /v1/public-decrypt`, `/v1/user-decrypt`, `/v1/pad-decrypt` and `GET /version`.
+
+The module creates the ACM certificate, the Route 53 records when `route53_zone_id` is set, the ALB with its HTTPS listener and target group, the web ACL, optional logging and alarms, and the `TargetGroupBinding` that lets the AWS Load Balancer Controller register the proxy pods.
 
 Requirements on the cluster:
 
 - AWS Load Balancer Controller v2 with the `TargetGroupBinding` CRD.
 - The kms-connector chart deployed with `kmsConnectorProxy.enabled: true` and TLS enabled.
 
-## DNS
-
-With `route53_zone_id`, the module writes the ACM validation records and an alias record from `domain_name` to the ALB in that Route 53 zone.
-
-Without it, `domain_name` can sit in any DNS provider. Create there:
-
-- the records listed in `certificate_validation_records`. Keep them: ACM renews the certificate only while they resolve.
-- a CNAME from `domain_name` to `alb_dns_name`. A CNAME cannot sit at a zone apex, so use a subdomain.
-
-The apply waits until ACM sees the validation records, so create them in the same apply (for example with your DNS provider's Terraform resources reading `certificate_validation_records`) or while it waits. If the domain has CAA records, they must allow `amazon.com`. A new ALB gets a new DNS name: update the CNAME if the ALB is replaced.
-
-## Restricting HTTPS access
-
-Omit `allowed_ipv4_addresses` for public HTTPS access (the production default). To restrict access to known NAT egress IPs, set `allowed_ipv4_addresses = ["192.0.2.10", "192.0.2.11"]`. The ALB security group then allows TCP 443 only from those individual addresses. An empty set is invalid.
-
-The restriction applies to every client sharing those egress IPs, not just relayers. WAF and proxy authentication still apply.
-
-## Monitoring
-
-The ALB publishes CloudWatch metrics automatically. WAF metrics and both log streams are opt-in. Enabling alarms also enables WAF metrics.
-
-For Grafana, the [partner example](../../examples/kms-connector-proxy-exposure/terraform.tfvars.example) enables `enable_waf_metrics`, `enable_access_logs` and `enable_waf_logs` with `log_destination = "cloudwatch"` and `log_retention_days = 14`. Use `cloudwatch_log_group_names` to find the two groups for Logs Insights. WAF masks the `Authorization` header in logs and sampled requests.
-
-CloudWatch delivery requires permissions to manage log groups, log deliveries and log resource policies, including `elasticloadbalancing:AllowVendedLogDeliveryForResource` for ALB access logs. To use S3 instead, keep `log_destination = "s3"` (the default). Each enabled stream gets its own bucket.
+DNS without Route 53, restricting HTTPS access to known IPs, and monitoring work as described in the [core README](../proxy-exposure/README.md#dns). For Grafana, the [partner example](../../examples/kms-connector-proxy-exposure/terraform.tfvars.example) enables `enable_waf_metrics`, `enable_access_logs` and `enable_waf_logs` with `log_destination = "cloudwatch"` and `log_retention_days = 14`.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -45,52 +24,17 @@ CloudWatch delivery requires permissions to manage log groups, log deliveries an
 
 ## Providers
 
-| Name | Version |
-| ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | ~> 6.75 |
-| <a name="provider_kubernetes"></a> [kubernetes](#provider\_kubernetes) | ~> 3.6 |
+No providers.
 
 ## Modules
 
-No modules.
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| <a name="module_core"></a> [core](#module\_core) | ../proxy-exposure | n/a |
 
 ## Resources
 
-| Name | Type |
-| ---- | ---- |
-| [aws_acm_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acm_certificate) | resource |
-| [aws_acm_certificate_validation.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acm_certificate_validation) | resource |
-| [aws_cloudwatch_log_delivery.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_delivery) | resource |
-| [aws_cloudwatch_log_delivery_destination.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_delivery_destination) | resource |
-| [aws_cloudwatch_log_delivery_source.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_delivery_source) | resource |
-| [aws_cloudwatch_log_group.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
-| [aws_cloudwatch_metric_alarm.alb_5xx](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_cloudwatch_metric_alarm.no_healthy_target](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_cloudwatch_metric_alarm.waf_blocked_requests](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_lb.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb) | resource |
-| [aws_lb_listener.https](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_listener) | resource |
-| [aws_lb_target_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_target_group) | resource |
-| [aws_route53_record.certificate_validation](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_route53_record.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_s3_bucket.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
-| [aws_s3_bucket_lifecycle_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
-| [aws_s3_bucket_policy.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
-| [aws_s3_bucket_public_access_block.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
-| [aws_s3_bucket_server_side_encryption_configuration.logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
-| [aws_security_group.alb](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
-| [aws_vpc_security_group_egress_rule.alb_to_proxy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_egress_rule) | resource |
-| [aws_vpc_security_group_ingress_rule.alb_https](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
-| [aws_wafv2_web_acl.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl) | resource |
-| [aws_wafv2_web_acl_association.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_association) | resource |
-| [aws_wafv2_web_acl_logging_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_logging_configuration) | resource |
-| [kubernetes_labels.readiness_gate](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/labels) | resource |
-| [kubernetes_manifest.target_group_binding](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/manifest) | resource |
-| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
-| [aws_iam_policy_document.alb_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
-| [aws_iam_policy_document.waf_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
-| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
-| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
-| [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/vpc) | data source |
+No resources.
 
 ## Inputs
 
