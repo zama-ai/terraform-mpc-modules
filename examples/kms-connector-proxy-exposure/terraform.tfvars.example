@@ -1,0 +1,46 @@
+# AWS Configuration
+aws_region  = "eu-west-1"
+aws_profile = "my-aws-profile"
+
+# Kubernetes Provider Configuration
+cluster_name                   = "my-eks-cluster"
+kubeconfig_path                = "~/.kube/config"
+kubeconfig_context             = "arn:aws:eks:eu-west-1:123456789012:cluster/my-eks-cluster"
+use_eks_cluster_authentication = false
+
+# Exposure Configuration
+name            = "kms-connector-example"
+domain_name     = "kms-connector.example.com"
+route53_zone_id = "Z0123456789ABCDEFGHIJ"
+vpc_id          = "vpc-0123456789abcdef0"
+subnet_ids = [
+  "subnet-0123456789abcdef0",
+  "subnet-0123456789abcdef1",
+  "subnet-0123456789abcdef2",
+]
+
+# Optional: restrict HTTPS to known NAT egress IPs. Omit for public access.
+# allowed_ipv4_addresses = ["192.0.2.10", "192.0.2.11"]
+
+namespace    = "kms"
+service_name = "kms-connector-proxy"
+
+# KMS_CONNECTOR_RATE_LIMIT_PER_SECOND of the proxy, gives a WAF limit of 12,000 requests per IP per minute
+proxy_rate_limit_per_second = 100
+rate_limit_action           = "block"
+
+# Recommended for Grafana: CloudWatch metrics and 14 days of request logs.
+# Both logs are optional. Set log_destination to "s3" for bucket delivery instead.
+enable_waf_metrics = true
+enable_access_logs = true
+enable_waf_logs    = true
+log_destination    = "cloudwatch"
+log_retention_days = 14
+
+# Tagging
+common_tags = {
+  "terraform"   = "true"
+  "module"      = "kms-connector-proxy-exposure"
+  "environment" = "example"
+  "ManagedBy"   = "terraform"
+}

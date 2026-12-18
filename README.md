@@ -21,12 +21,14 @@ Each MPC party operates independently on its own EKS cluster and AWS account, wh
 1. **📦 [mpc-party Module](./modules/mpc-party/)**: Self-contained MPC node storage and authentication for threshold cryptography
 2. **🌉 [vpc-endpoint-provider Module](./modules/vpc-endpoint-provider/)**: Expose the kubernetes services as VPC endpoint services for secure MPC party communication via AWS PrivateLink
 3. **🔌 [vpc-endpoint-consumer Module](./modules/vpc-endpoint-consumer/)**: VPC interface endpoints for connecting to external MPC parties
+4. **🛡️ [kms-connector-proxy-exposure Module](./modules/kms-connector-proxy-exposure/)**: Expose the kms-connector proxy to relayers through an AWS ALB protected by AWS WAF
 
 ### Examples
 
 1. **📋 mpc-party**: Deploy MPC node infrastructure for threshold key management
 2. **🔗 mpc-network-consumer**: Connect to external MPC parties for distributed protocols
 3. **🏭 mpc-network-provider**: Provide MPC services to other parties in the threshold network
+4. **🛡️ kms-connector-proxy-exposure**: Expose the kms-connector proxy to relayers
 
 ### 🕸️ **Network Topology**
 ```
@@ -186,6 +188,20 @@ The `vpc-endpoint-consumer` module creates VPC interface endpoints to connect to
 
 ---
 
+### [🛡️ kms-connector Proxy Exposure Module](./modules/kms-connector-proxy-exposure/)
+**Expose the kms-connector proxy to relayers**
+
+The `kms-connector-proxy-exposure` module puts an internet-facing ALB and an AWS WAF web ACL in front of the kms-connector proxy, which relayers call for decryptions without the Gateway. It creates the ACM certificate, the Route 53 records when given a zone (otherwise it outputs the records to create in any DNS provider), and a `TargetGroupBinding` so the AWS Load Balancer Controller registers the proxy pods.
+
+**Key Features:**
+- 🔒 **TLS end to end**: ACM certificate on the listener, re-encryption to the proxy pods
+- 🧱 **WAF**: IP reputation list, route allowlist, per-IP rate limit derived from the proxy's per-signer limit, AWS core rule set
+- 📜 **Optional logs and alarms**: ALB access logs and WAF logs to S3 or CloudWatch Logs, CloudWatch alarms
+
+**[📖 View Complete Documentation →](./modules/kms-connector-proxy-exposure/README.md)**
+
+---
+
 ## Requirements
 
 - Terraform 1.0+
@@ -239,6 +255,20 @@ terraform init
 terraform apply
 ```
 
+### [kms-connector-proxy-exposure](./examples/kms-connector-proxy-exposure/)
+Expose the kms-connector proxy of a party to relayers:
+- Internet-facing ALB with an ACM certificate and a Route 53 alias record
+- AWS WAF web ACL with a per-IP rate rule (Count mode by default)
+- TargetGroupBinding registering the proxy pods
+
+```bash
+cd examples/kms-connector-proxy-exposure
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars with your zone, VPC, subnets and proxy Service
+terraform init
+terraform apply
+```
+
 ## 🤝 Contributing
 
 1. Each module should have a single, clear responsibility
@@ -257,5 +287,6 @@ For issues and questions:
   - [📦 MPC Party Module](./modules/mpc-party/README.md)
   - [🌉 VPC Endpoint Provider Module](./modules/vpc-endpoint-provider/README.md)
   - [🔌 VPC Endpoint Consumer Module](./modules/vpc-endpoint-consumer/README.md)
+  - [🛡️ kms-connector Proxy Exposure Module](./modules/kms-connector-proxy-exposure/README.md)
 - Consult AWS EKS and S3 best practices
 - Open an issue for bugs or feature requests
